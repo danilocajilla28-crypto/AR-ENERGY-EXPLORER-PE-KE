@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AR Energy Explorer — by Dan Cajilla</title>
+<style>
+/* Online fonts with robust offline system fallbacks */
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Rajdhani:wght@300;400;600;700&display=swap');
+
+:root {
+  --bg: #050810;
+  --bg2: #090d1a;
+  --bg3: #0d1425;
+  --accent: #00d4ff;
+  --accent2: #7c3aed;
+  --accent3: #f59e0b;
+  --accent4: #10b981;
+  --danger: #ef4444;
+  --text: #e2e8f0;
+  --muted: #475569;
+  --border: #1e3a5f;
+  --pe-col: #f59e0b;
+  --ke-col: #00d4ff;
+  --te-col: #a78bfa;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--text); font-family: 'Space Mono', 'Courier New', monospace; width: 100vw; height: 100vh; overflow: hidden; }
+
+/* ═══════════════════════ SCREEN SYSTEM ═══════════════════════ */
+.screen { display: none; width: 100vw; height: 100vh; overflow: hidden; }
+.screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+/* ═══════════════════════ INTRO SCREEN ═══════════════════════ */
+#s-intro {
+  position: relative; background: var(--bg); cursor: pointer;
+}
+
+#intro-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+
+.intro-content {
+  position: relative; z-index: 10;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 16px; text-align: center; padding: 24px;
+  animation: introFadeIn 1.2s ease-out 0.4s both;
+}
+
+@keyframes introFadeIn {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.intro-title {
+  font-family: 'Orbitron', 'Arial Black', sans-serif;
+  font-size: clamp(32px, 8vw, 72px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -1px;
+  background: linear-gradient(135deg, #7c3aed 0%, #00d4ff 35%, #f59e0b 65%, #ef4444 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 40px rgba(0,212,255,0.3));
+  animation: titlePulse 3s ease-in-out infinite;
+}
+
+@keyframes titlePulse {
+  0%, 100% { filter: drop-shadow(0 0 30px rgba(0,212,255,0.2)); }
+  50% { filter: drop-shadow(0 0 60px rgba(0,212,255,0.5)); }
+}
+
+.intro-sub {
+  font-family: 'Rajdhani', 'Segoe UI', sans-serif;
+  font-size: clamp(13px, 2.5vw, 18px);
+  font-weight: 600; letter-spacing: 3px;
+  color: var(--text); opacity: 0.7;
+  text-transform: uppercase;
+}
+
+.intro-designer {
+  font-family: 'Space Mono', 'Courier New', monospace;
+  font-size: 11px; color: var(--accent2);
+  letter-spacing: 2px; opacity: 0.75;
+  font-style: italic;
+}
+
+.intro-divider {
+  width: 80px; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), var(--accent2), transparent);
+  animation: dividerGlow 2s ease-in-out infinite;
+}
+@keyframes dividerGlow {
+  0%,100% { opacity: 0.5; } 50% { opacity: 1; }
+}
+
+.intro-desc {
+  max-width: 440px;
+  font-size: 13px; color: var(--muted);
+  line-height: 1.8;
+}
+.intro-desc span { color: var(--accent); }
+
+.intro-btn {
+  margin-top: 8px;
+  padding: 14px 44px;
+  border: 1.5px solid var(--accent);
+  background: rgba(0,212,255,0.05);
+  color: var(--accent);
+  font-family: 'Orbitron', 'Arial Black', sans-serif;
+  font-size: 12px; font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.3s;
+  position: relative; overflow: hidden;
+}
+.intro-btn::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(0,212,255,0.15), transparent);
+  transform: translateX(-100%);
+  transition: transform 0.5s;
+}
+.intro-btn:hover { background: rgba(0,212,255,0.12); box-shadow: 0 0 30px rgba(0,212,255,0.3); }
+.intro-btn:hover::before { transform: translateX(100%); }
+
+.intro-skip {
+  font-size: 10px; color: var(--muted);
+  letter-spacing: 2px; opacity: 0.5;
+  animation: blink 2s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:0.3} 50%{opacity:0.7} }
+
+/* Energy orbit icons */
+.orbit-ring {
+  position: absolute; border-radius: 50%;
+  border: 1px solid rgba(0,212,255,0.1);
+  animation: orbitSpin 20s linear infinite;
+}
+@keyframes orbitSpin { to { transform: rotate(360deg); } }
+.orbit-dot {
+  position: absolute; top: -4px; left: 50%;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--accent); margin-left: -4px;
+  box-shadow: 0 0 12px var(--accent);
+}
+
+/* ═══════════════════════ GENERAL CARDS ═══════════════════════ */
+.card {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 12px; padding: 18px 20px;
+}
+.heading {
+  font-family: 'Orbitron', 'Arial Black', sans-serif;
+  font-size: 20px; font-weight: 700; color: var(--accent); letter-spacing: 2px;
+}
+.subtext { font-size: 12px; color: var(--muted); line-height: 1.7; }
+
+/* Buttons */
+.btn-primary {
+  background: linear-gradient(135deg, #0ea5e9, #7c3aed);
+  border: none; border-radius: 8px; padding: 12px 32px;
+  color: #fff; cursor: pointer;
+  font-family: 'Orbitron', 'Arial Black', sans-serif; font-size: 12px; font-weight: 700;
+  letter-spacing: 1.5px; transition: all 0.25s;
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 25px rgba(0,212,255,0.25); }
+.btn-ghost {
+  background: transparent; border: 1px solid #334155;
+  border-radius: 8px; padding: 10px 20px; color: var(--muted);
+  cursor: pointer; font-family: 'Space Mono', 'Courier New', monospace;
+  font-size: 11px; transition: all 0.2s;
+}
+.btn-ghost:hover { border-color: var(--accent); color: var(--text); background: rgba(0,212,255,0.06); }
+
+/* Camera item */
+.cam-item {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--bg3); border: 1.5px solid var(--border);
+  border-radius: 10px; padding: 13px 16px;
+  cursor: pointer; transition: all 0.2s;
+}
+.cam-item:hover, .cam-item.selected { border-color: var(--accent); background: rgba(0,212,255,0.06); }
+
+/* Mode cards */
+.mode-card {
+  background: var(--bg3); border: 1.5px solid var(--border);
+  border-radius: 14px; padding: 24px 20px; cursor: pointer;
+  width: 180px; text-align: center; transition: all 0.3s;
+}
+.mode-card:hover { border-color: var(--accent); background: rgba(0,212,255,0.07); transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,212,255,0.15); }
+
+/* ═══════════════════════ SIMULATION HUD ═══════════════════════ */
+#sim-wrap { position: relative; width: 100vw; height: 100vh; overflow: hidden; touch-action: none; background: #000; }
+#vid { width: 100%; height: 100%; display: block; object-fit: cover; transform: scaleX(-1); position: absolute; inset: 0; }
+#cv-ar, #cv-hand { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* Energy panels */
+.e-panel {
+  background: rgba(5,8,16,0.92);
+  border: 1px solid rgba(30,58,95,0.8);
+  border-radius: 10px; padding: 8px 11px;
+  backdrop-filter: blur(8px);
+}
+.e-label { font-size: 8px; color: var(--muted); letter-spacing: .12em; font-family: 'Orbitron', 'Arial Black', sans-serif; margin-bottom: 2px; }
+.e-val { font-size: 16px; font-weight: 700; font-family: 'Orbitron', 'Arial Black', sans-serif; }
+.e-bar-bg { height: 3px; background: rgba(30,41,59,0.8); border-radius: 2px; overflow: hidden; margin-top: 3px; }
+.e-bar { height: 100%; border-radius: 2px; transition: width 0.08s; }
+.e-formula { font-size: 9px; color: var(--muted); margin-top: 3px; font-family: 'Space Mono', 'Courier New', monospace; }
+
+/* Gesture pill */
+.gest-pill {
+  position: absolute; bottom: 56px; left: 50%; transform: translateX(-50%);
+  background: rgba(5,8,16,0.95); border: 1px solid var(--border);
+  border-radius: 20px; padding: 6px 18px;
+  font-size: 11px; color: #94a3b8; pointer-events: none; white-space: nowrap;
+  font-family: 'Space Mono', 'Courier New', monospace;
+  backdrop-filter: blur(8px);
+}
+
+/* Lock indicator */
+#lock-hud {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  background: rgba(239,68,68,0.15); border: 2px solid #ef4444;
+  border-radius: 12px; padding: 12px 24px;
+  font-family: 'Orbitron', 'Arial Black', sans-serif; font-size: 14px; font-weight: 700;
+  color: #ef4444; letter-spacing: 3px;
+  display: none; pointer-events: none;
+  backdrop-filter: blur(8px);
+  animation: lockPulse 1.5s ease-in-out infinite;
+  text-align: center;
+}
+@keyframes lockPulse {
+  0%,100%{ box-shadow: 0 0 15px rgba(239,68,68,0.3); }
+  50%{ box-shadow: 0 0 35px rgba(239,68,68,0.6); }
+}
+
+/* Mass slider */
+input[type=range] { accent-color: var(--accent); width: 100%; cursor: pointer; }
+
+/* Formula box */
+.formula-box {
+  background: rgba(15,22,41,0.95); border: 1px solid #1e40af;
+  border-radius: 10px; padding: 14px 18px;
+  font-family: 'Space Mono', 'Courier New', monospace; font-size: 11px; color: #93c5fd; line-height: 2;
+}
+
+/* Tutorial overlay */
+#tut-layer {
+  position: absolute; inset: 0;
+  background: rgba(5,8,20,0.97); overflow-y: auto;
+  padding: 20px; z-index: 60;
+  display: none;
+}
+.gest-card {
+  display: flex; gap: 14px; align-items: flex-start;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 10px; padding: 14px 16px;
+}
+.gest-emoji { font-size: 28px; min-width: 42px; text-align: center; line-height: 1.2; }
+.gest-name { font-family: 'Orbitron', 'Arial Black', sans-serif; font-size: 10px; font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.gest-desc { font-size: 10px; color: var(--muted); line-height: 1.6; }
+
+/* State badge */
+.state-badge {
+  position: absolute; top: 8px; right: 8px;
+  padding: 4px 12px; border-radius: 20px;
+  font-family: 'Orbitron', 'Arial Black', sans-serif; font-size: 9px; font-weight: 700;
+  letter-spacing: 2px; pointer-events: none;
+}
+.state-free { background: rgba(16,185,129,0.15); border: 1px solid #10b981; color: #10b981; }
+.state-frozen { background: rgba(0,212,255,0.15); border: 1px solid var(--accent); color: var(--accent); }
+.state-locked { background: rgba(239,68,68,0.15); border: 1px solid #ef4444; color: #ef4444; animation: lockPulse 1.5s ease-in-out infinite; }
+
+/* Permission check marks */
+.perm-check { display: flex; gap: 10px; align-items: flex-start; font-size: 12px; color: #cbd5e1; }
+
+/* Fullscreen iOS fallback */
+body.ios-fullscreen { position: fixed; inset: 0; }
+</style>
+</head>
+<body>
+<div id="app" style="width:100vw; height:100vh; position:relative;">
+
+<!-- ═══ SCREEN 0: CINEMATIC INTRO ═══ -->
+<div id="s-intro" class="screen active">
+  <canvas id="intro-canvas"></canvas>
+
+  <!-- Orbit decorations -->
+  <div class="orbit-ring" style="width:320px;height:320px;left:calc(50% - 160px);top:calc(50% - 160px);animation-duration:25s;">
+    <div class="orbit-dot" style="background:#7c3aed;box-shadow:0 0 12px #7c3aed;"></div>
+  </div>
+  <div class="orbit-ring" style="width:480px;height:480px;left:calc(50% - 240px);top:calc(50% - 240px);animation-duration:35s;animation-direction:reverse;">
+    <div class="orbit-dot" style="background:var(--accent3);box-shadow:0 0 12px var(--accent3);top:auto;bottom:-4px;"></div>
+  </div>
+
+  <div class="intro-content">
+    <div class="intro-title">AR ENERGY<br>EXPLORER</div>
+
+    <div class="intro-sub">Kinetic &amp; Potential Energy Lab</div>
+    <div class="intro-designer">Developed by Dan Cajilla</div>
+
+    <div class="intro-divider"></div>
+
+    <p class="intro-desc">
+      Use your <span>hands</span> to control a ball in augmented reality.<br>
+      Watch <span>real-time energy transformations</span> come to life.
+    </p>
+
+    <button class="intro-btn" id="btn-launch">&#9654;&nbsp; LAUNCH EXPERIENCE</button>
+    <div class="intro-skip">Click anywhere to continue</div>
+  </div>
+</div>
+
+<!-- ═══ SCREEN 1: PERMISSION ═══ -->
+<div id="s-perm" class="screen" style="padding:24px;gap:16px;text-align:center;">
+  <div style="width:72px;height:72px;border-radius:50%;background:rgba(0,212,255,0.08);display:flex;align-items:center;justify-content:center;border:2px solid var(--accent);">
+    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+  </div>
+  <div class="heading">ENERGY AR LAB</div>
+  <div class="subtext" style="max-width:360px;">AR simulator for <span style="color:var(--accent);">Kinetic &amp; Potential Energy</span>.<br>Uses your camera + hand gestures — perfectly secure.</div>
+  <div class="card" style="max-width:390px;width:100%;text-align:left;">
+    <div style="font-size:10px;color:var(--muted);font-family:'Orbitron', 'Arial Black', sans-serif;letter-spacing:.1em;margin-bottom:12px;">CAMERA PERMISSION</div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div class="perm-check"><span style="color:#22d3ee;font-size:15px;line-height:1.2;">✓</span>Real-time hand gesture detection — runs locally</div>
+      <div class="perm-check"><span style="color:#22d3ee;font-size:15px;line-height:1.2;">✓</span>AR overlay rendered on your live video feed</div>
+      <div class="perm-check"><span style="color:#f87171;font-size:15px;line-height:1.2;">✗</span>No video is recorded, stored, or uploaded</div>
+    </div>
+  </div>
+  <button class="btn-primary" id="btn-allow" style="padding:13px 40px;font-size:13px;">ALLOW CAMERA ACCESS</button>
+  <div id="perm-err" style="display:none;background:#3b0f0f;border:1px solid #dc2626;border-radius:10px;padding:14px 18px;font-size:12px;color:#fca5a5;max-width:390px;width:100%;text-align:left;line-height:1.7;"></div>
+</div>
+
+<!-- ═══ SCREEN 2: CAMERA SELECT ═══ -->
+<div id="s-cam" class="screen" style="padding:24px;gap:14px;text-align:center;">
+  <div class="heading" style="font-size:18px;">SELECT CAMERA</div>
+  <div class="subtext">Choose your camera for hand tracking</div>
+  <div id="cam-list" style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:440px;"></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+    <button class="btn-primary" id="btn-use-cam">USE SELECTED →</button>
+    <button class="btn-ghost" id="btn-cam-back">← Back</button>
+  </div>
+</div>
+
+<!-- ═══ SCREEN 3: MODE SELECT ═══ -->
+<div id="s-mode" class="screen" style="padding:24px;gap:16px;text-align:center;">
+  <div class="heading" style="font-size:18px;">CHOOSE SIMULATION</div>
+  <div class="subtext">Select a physics scenario</div>
+  <div style="display:flex;gap:16px;flex-wrap:wrap;justify-content:center;">
+    <div class="mode-card" data-mode="ball">
+      <svg width="52" height="52" viewBox="0 0 52 52" style="margin-bottom:10px;"><circle cx="26" cy="26" r="23" fill="#dc2626"/><path d="M9 19 Q26 11 43 19" stroke="#7f1d1d" stroke-width="2.5" fill="none"/><path d="M7 28 Q26 37 45 28" stroke="#7f1d1d" stroke-width="2.5" fill="none"/><path d="M26 3 Q31 26 26 49" stroke="#7f1d1d" stroke-width="2.5" fill="none"/></svg>
+      <div style="font-family:'Orbitron', 'Arial Black', sans-serif;font-size:11px;font-weight:700;margin-bottom:6px;">BOUNCING BALL</div>
+      <div style="font-size:10px;color:var(--muted);line-height:1.5;">Drop from height<br>PE ↔ KE with bounce</div>
+    </div>
+    <div class="mode-card" data-mode="coaster">
+      <svg width="52" height="52" viewBox="0 0 52 52" style="margin-bottom:10px;">
+        <path d="M2 42 Q8 30 14 35 Q20 40 24 28 Q26 22 30 26 Q34 30 36 18 Q38 8 44 12 Q48 15 50 20" stroke="var(--accent)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <rect x="26" y="19" width="10" height="6" rx="2" fill="#0ea5e9"/>
+        <circle cx="28" cy="26" r="2" fill="#334155"/><circle cx="34" cy="26" r="2" fill="#334155"/>
+      </svg>
+      <div style="font-family:'Orbitron', 'Arial Black', sans-serif;font-size:11px;font-weight:700;margin-bottom:6px;">ROLLER COASTER</div>
+      <div style="font-size:10px;color:var(--muted);line-height:1.5;">Smooth coaster track<br>PE ↔ KE at every hill</div>
+    </div>
+  </div>
+  <button class="btn-ghost" id="btn-mode-back" style="font-size:11px;">← Change Camera</button>
+</div>
+
+<!-- ═══ SCREEN 4: SIMULATION ═══ -->
+<div id="s-sim" class="screen" style="padding:0;">
+  <div id="sim-wrap">
+    <video id="vid" autoplay playsinline muted></video>
+    <canvas id="cv-ar"></canvas>
+    <canvas id="cv-hand"></canvas>
+
+    <!-- Top HUD -->
+    <div style="position:absolute;top:8px;left:8px;right:8px;display:flex;gap:5px;flex-wrap:wrap;pointer-events:none;z-index:20;">
+      <div class="e-panel" style="flex:1;min-width:100px;pointer-events:none;">
+        <div class="e-label">POTENTIAL ENERGY</div>
+        <div id="pe-v" class="e-val" style="color:var(--pe-col);">0.0000 J</div>
+        <div class="e-bar-bg"><div id="pe-b" class="e-bar" style="width:0%;background:var(--pe-col);"></div></div>
+        <div id="pe-f" class="e-formula">PE = m×g×h</div>
+      </div>
+      <div class="e-panel" style="flex:1;min-width:100px;pointer-events:none;">
+        <div class="e-label">KINETIC ENERGY</div>
+        <div id="ke-v" class="e-val" style="color:var(--ke-col);">0.0000 J</div>
+        <div class="e-bar-bg"><div id="ke-b" class="e-bar" style="width:0%;background:var(--ke-col);"></div></div>
+        <div id="ke-f" class="e-formula">KE = ½mv²</div>
+      </div>
+      <div class="e-panel" style="flex:1;min-width:100px;pointer-events:none;">
+        <div class="e-label">TOTAL MECHANICAL</div>
+        <div id="te-v" class="e-val" style="color:var(--te-col);">0.0000 J</div>
+        <div id="h-v" class="e-formula" style="color:#6d28d9;">h=0.0cm | v=0.00m/s</div>
+        <div id="loss-v" class="e-formula" style="color:#f87171;">Lost: 0.0000 J</div>
+      </div>
+      <div class="e-panel" style="min-width:128px;pointer-events:all;">
+        <div class="e-label">MASS: <span id="m-v" style="color:var(--text);">6</span> g</div>
+        <input type="range" id="sl-mass" min="1" max="200" step="1" value="6">
+        <div style="display:flex;justify-content:space-between;font-size:8px;color:var(--muted);margin-top:2px;"><span>1g</span><span>200g</span></div>
+      </div>
+    </div>
+
+    <!-- State badge (top right) -->
+    <div id="state-badge" class="state-badge state-free" style="z-index:20;">● FREE</div>
+
+    <!-- Lock overlay -->
+    <div id="lock-hud" style="z-index:20;">🔒 LOCKED<br><span style="font-size:9px;letter-spacing:1px;opacity:0.7;">✌ PEACE SIGN TO UNLOCK</span></div>
+
+    <!-- Gesture indicator -->
+    <div id="gest-hud" class="gest-pill" style="z-index:20;">Show your hand to begin</div>
+
+    <!-- Bottom controls -->
+    <div style="position:absolute;bottom:8px;left:8px;right:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;pointer-events:all;z-index:20;">
+      <button class="btn-ghost" id="btn-fs" style="font-size:10px;padding:6px 12px;background:rgba(0,0,0,0.5);">⛶ FULL SCREEN (PORTRAIT/LANDSCAPE)</button>
+      <button class="btn-ghost" id="btn-tut" style="font-size:10px;padding:6px 12px;background:rgba(0,0,0,0.5);">? GUIDE</button>
+      <button class="btn-ghost" id="btn-rst" style="font-size:10px;padding:6px 12px;background:rgba(0,0,0,0.5);">↺ RESET</button>
+      <button class="btn-ghost" id="btn-exit" style="font-size:10px;padding:6px 12px;background:rgba(0,0,0,0.5);">← BACK</button>
+      <div id="mode-tag" style="margin-left:auto;background:rgba(0,212,255,.08);border:1px solid var(--accent);border-radius:8px;padding:5px 12px;color:var(--accent);font-size:9px;font-family:'Orbitron', 'Arial Black', sans-serif;font-weight:700;"></div>
+    </div>
+
+    <!-- Experiment Data Flash Overlay -->
+    <div id="data-flash" style="display:none; position:absolute; top:50%; right:24px; transform:translateY(-50%); background:rgba(5,8,16,0.95); border:2px solid var(--accent); border-radius:12px; padding:24px; z-index:100; box-shadow:0 10px 40px rgba(0,212,255,0.3); min-width:320px; backdrop-filter:blur(10px); font-family:'Space Mono', 'Courier New', monospace; pointer-events:all;">
+      <div style="font-family:'Orbitron', 'Arial Black', sans-serif; font-size:16px; font-weight:700; color:var(--accent); margin-bottom:20px; text-align:center; letter-spacing:2px;">EXPERIMENT DATA</div>
+      <div style="display:flex; flex-direction:column; gap:12px; font-size:12px; color:#cbd5e1; text-align:left;">
+        <div style="display:flex; justify-content:space-between;"><span>Mass:</span> <span id="df-mass" style="color:#fff; font-weight:700;"></span></div>
+        <div style="display:flex; justify-content:space-between;"><span>Rebound Velocity (h/t):</span> <span id="df-vel" style="color:#fff; font-weight:700;"></span></div>
+        <div style="display:flex; justify-content:space-between;"><span>Initial Drop Height:</span> <span id="df-inith" style="color:#fff; font-weight:700;"></span></div>
+        <div style="display:flex; justify-content:space-between;"><span>Time to Max Height:</span> <span id="df-time" style="color:#fff; font-weight:700;"></span></div>
+        <div style="display:flex; justify-content:space-between;"><span>Max Height (Bounce):</span> <span id="df-maxh" style="color:#fff; font-weight:700;"></span></div>
+        <div style="display:flex; justify-content:space-between;"><span>Potential Energy (Initial H):</span> <span id="df-pe" style="color:#fff; font-weight:700;"></span></div>
+        <div style="display:flex; justify-content:space-between;"><span>Kinetic Energy (Rebound):</span> <span id="df-ke" style="color:#fff; font-weight:700;"></span></div>
+      </div>
+      
+      <button class="btn-primary" onclick="hideDataFlash()" style="width:100%; margin-top:24px; padding:10px;">✌ PEACE SIGN TO DISMISS</button>
+    </div>
+
+    <!-- Tutorial overlay -->
+    <div id="tut-layer" style="z-index:150;">
+      <div style="max-width:500px;margin:0 auto;">
+        <div class="heading" style="font-size:17px;margin-bottom:4px;text-align:center;">✋ GESTURE GUIDE</div>
+        <div class="subtext" style="text-align:center;margin-bottom:20px;">Control physics with your hand — works even from a distance!</div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:18px;">
+          <div class="gest-card">
+            <div class="gest-emoji">✋</div>
+            <div><div class="gest-name">OPEN PALM — GRAB &amp; MOVE</div><div class="gest-desc">Hold open hand (all 4 fingers up). Move your hand up/down to drag the ball to any height. PE updates instantly!</div></div>
+          </div>
+          <div class="gest-card">
+            <div class="gest-emoji">✊</div>
+            <div><div class="gest-name">CLOSED FIST — RELEASE &amp; DROP</div><div class="gest-desc">Curl all fingers into a fist to release. Ball falls under gravity — KE builds as PE drops. Energy particles appear!</div></div>
+          </div>
+          <div class="gest-card">
+            <div class="gest-emoji">☝️</div>
+            <div><div class="gest-name">POINT UP — FREEZE PHYSICS</div><div class="gest-desc">Point index finger straight up (others closed) to pause all physics. Read exact energy values at that instant.</div></div>
+          </div>
+          <div class="gest-card">
+            <div class="gest-emoji">👌</div>
+            <div><div class="gest-name">OK SIGN — LOCK (AFTER FREEZE)</div><div class="gest-desc">Touch thumb and index finger together, extend other three fingers. <b>You must freeze physics first</b> to use this gesture to lock the state.</div></div>
+          </div>
+          <div class="gest-card">
+            <div class="gest-emoji">✌️</div>
+            <div><div class="gest-name">PEACE SIGN — UNLOCK & RESET</div><div class="gest-desc">Show V sign (index + middle fingers up, thumb down). Unlocks the frozen state and dismisses experiment data.</div></div>
+          </div>
+        </div>
+
+        <div class="formula-box" style="margin-bottom:16px;">
+          <div style="font-family:'Orbitron', 'Arial Black', sans-serif;font-size:10px;color:var(--accent);margin-bottom:8px;font-weight:700;">⚡ PHYSICS FORMULAS</div>
+          PE = m × g × h &nbsp;&nbsp;&nbsp; (g = 9.8 m/s²)<br>
+          KE = ½ × m × v²<br>
+          E<sub>total</sub> = PE + KE = constant (no friction)<br>
+          <span style="color:#f87171;">Energy lost = heat + sound (bounce friction)</span>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;text-align:left;">
+          <div style="font-family:'Orbitron', 'Arial Black', sans-serif;font-size:9px;color:var(--pe-col);margin-bottom:8px;">📐 RULER CALIBRATION — 1cm on ruler = 1cm in readout</div>
+          <div style="font-size:10px;color:#94a3b8;line-height:1.9;">
+            Example at m = 0.006 kg (6g ball):<br>
+            At h=100cm → PE = 0.006×9.8×1.0 = <span style="color:var(--pe-col);">0.0588 J</span><br>
+            After bounce h=70cm → PE = <span style="color:var(--pe-col);">0.0412 J</span><br>
+            Speed v=1.84 m/s → KE = ½×0.006×1.84² = <span style="color:var(--ke-col);">0.0102 J</span><br>
+            Energy conserved = <span style="color:var(--te-col);">0.0514 J</span>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button id="btn-tut-close" class="btn-primary" style="flex:1;padding:12px;font-size:11px;">START EXPERIMENTING!</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ OFFLINE ERROR MODAL ═══ -->
+<div id="offline-modal" class="screen" style="z-index:1000; position:fixed; inset:0; background:rgba(5,8,16,0.98); align-items:center; justify-content:center; padding:20px;">
+  <div class="card" style="max-width:500px; text-align:left; border-color:#dc2626;">
+    <h2 style="color:#ef4444; font-family:'Orbitron', 'Arial Black', sans-serif; font-size: 20px; letter-spacing: 1px;">⚠️ OFFLINE FILES MISSING</h2>
+    <p style="color:#cbd5e1; font-size:13px; line-height:1.6; margin-top:10px;">
+      You are currently offline. Because the Hand-Tracking AI models are large, they cannot be embedded into this single HTML file.
+    </p>
+    <p style="color:#cbd5e1; font-size:13px; line-height:1.6; margin-top:10px;">
+      To run this AR experience entirely without Wi-Fi, you must download the AI models to your local device:
+    </p>
+    <ol style="color:#94a3b8; font-size:12px; margin-top:15px; padding-left:20px; line-height:1.8;">
+      <li>Create a folder named <strong><span style="color:#00d4ff;">offline_models</span></strong> in the exact same location as this HTML file.</li>
+      <li>Download the required AI script and binary files and put them inside that folder.</li>
+      <li>Refresh the page. The app will automatically detect your local files and run entirely offline.</li>
+    </ol>
+    <button class="btn-primary" onclick="document.getElementById('offline-modal').style.display='none'" style="margin-top:24px; width:100%; padding:12px;">I UNDERSTAND</button>
+  </div>
+</div>
+
+</div><!-- end #app -->
+
+<script>
+/* ════════════════════════════════════════════════════
+   CONSTANTS
+   ════════════════════════════════════════════════════ */
+const G = 9.8;
+const RULER_X = 36;
+const MAX_CM = 150;
+
+/* ════════════════════════════════════════════════════
+   STATE
+   ════════════════════════════════════════════════════ */
+let mass = 0.006;
+let mode = null;
+let selectedDeviceId = null;
+let devices = [];
+let handsModel = null, mpCam = null;
+let handsLoaded = false;
+let offlineFallbackActive = false;
+
+// Physics state
+let gesture = 'none';
+let prevGesture = 'none';
+let hPos = {x:0, y:0};
+
+// State machine: 'free' | 'frozen' | 'locked'
+let simState = 'free';
+let lockGestureTimer = 0;
+let handMissingTime = 0;
+let handPresent = false;
+
+// Experiment tracking state
+let expState = 'idle'; // idle, dropping, bouncing, showing
+let expData = { mass: 0, initH: 0, timeToPeak: 0, peakH: 0 };
+
+// Ball state
+let ball = {x:320, y:80, vx:0, vy:0, r:22, held:false};
+let peakPE = 0;
+let particles = [];
+
+// Coaster state
+let cPos = 0, cSpeed = 0, cHeld = false;
+let cParticles = [];
+
+// Canvas internal dimensions representing physical DOM size
+let cW = 640, cH = 480;
+
+// Animation
+let raf = null, lastT = 0;
+
+/* ════════════════════════════════════════════════════
+   HELPERS & UI
+   ════════════════════════════════════════════════════ */
+function $(id){ return document.getElementById(id); }
+function show(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+function showDataFlash(data) {
+  const rMass = parseFloat(data.mass.toFixed(3));
+  const rInitH = parseFloat(data.initH.toFixed(3));
+  const rPeakH = parseFloat(data.peakH.toFixed(3));
+  const rTime = parseFloat(data.timeToPeak.toFixed(3));
+  
+  const calcVel = rTime > 0 ? (rPeakH / rTime) : 0;
+  const rVel = parseFloat(calcVel.toFixed(3));
+  
+  $('df-mass').textContent = rMass.toFixed(3) + ' kg';
+  $('df-vel').textContent = rVel.toFixed(3) + ' m/s';
+  $('df-inith').textContent = rInitH.toFixed(3) + ' m';
+  $('df-time').textContent = rTime.toFixed(3) + ' s';
+  $('df-maxh').textContent = rPeakH.toFixed(3) + ' m';
+  
+  const pe = rMass * G * rInitH;
+  $('df-pe').textContent = pe.toFixed(4) + ' J';
+  
+  const ke = 0.5 * rMass * (rVel * rVel);
+  $('df-ke').textContent = ke.toFixed(4) + ' J';
+  
+  $('data-flash').style.display = 'block';
+}
+
+function hideDataFlash() {
+  if($('data-flash')) $('data-flash').style.display = 'none';
+  if(expState === 'showing') expState = 'idle';
+}
+
+// Fullscreen Button Logic
+$('btn-fs').onclick = () => {
+  const doc = document.documentElement;
+  if (doc.requestFullscreen || doc.webkitRequestFullscreen) {
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      if (doc.requestFullscreen) doc.requestFullscreen();
+      else if (doc.webkitRequestFullscreen) doc.webkitRequestFullscreen();
+    } else {
+      if (document.exitFullscreen) document.exitFullscreen();
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    }
+  } else {
+    // iOS Safari Fallback
+    document.body.classList.toggle('ios-fullscreen');
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 150);
+  }
+};
+
+// Controls setup
+$('sl-mass').oninput = e => {
+  const grams = parseInt(e.target.value);
+  mass = grams / 1000;
+  $('m-v').textContent = grams;
+  peakPE = mass * G * 1.0;
+};
+$('btn-tut').onclick = () => $('tut-layer').style.display = 'block';
+$('btn-tut-close').onclick = () => $('tut-layer').style.display = 'none';
+$('btn-rst').onclick = resetSim;
+$('btn-exit').onclick = () => {
+  if(raf){ cancelAnimationFrame(raf); raf = null; }
+  stopCam(); show('s-mode');
+};
+function stopCam(){
+  if(mpCam){ try{ mpCam.stop(); }catch(e){} mpCam = null; }
+  const v = $('vid');
+  if(v.srcObject){ v.srcObject.getTracks().forEach(t => t.stop()); v.srcObject = null; }
+}
+
+// Responsive layout boundaries
+function getGroundY(){ return cH - 48; }
+function getPxPerCm(){
+  const groundY = getGroundY();
+  return Math.max(2.5, (groundY - 55) / MAX_CM);
+}
+function cmToPx(cm){ return cm * getPxPerCm(); }
+
+/* ════════════════════════════════════════════════════
+   INTRO SCREEN CANVAS — Particle Starfield
+   ════════════════════════════════════════════════════ */
+(function(){
+  const canvas = $('intro-canvas');
+  const ctx = canvas.getContext('2d');
+  let stars = [], energyParticles = [];
+  let w, h;
+
+  function resizeIntro(){
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resizeIntro();
+  window.addEventListener('resize', resizeIntro);
+
+  for(let i = 0; i < 180; i++){
+    stars.push({
+      x: Math.random(), y: Math.random(),
+      r: Math.random() * 1.5 + 0.3,
+      a: Math.random(), pulse: Math.random() * Math.PI * 2
+    });
+  }
+
+  function spawnEP(){
+    energyParticles.push({
+      x: Math.random() * w, y: h + 10,
+      vx: (Math.random()-0.5) * 1.5, vy: -(Math.random() * 1.5 + 0.5),
+      r: Math.random() * 3 + 1, life: 1,
+      color: ['rgba(0,212,255,', 'rgba(124,58,237,', 'rgba(245,158,11,', 'rgba(16,185,129,'][Math.floor(Math.random()*4)]
+    });
+  }
+
+  let t = 0;
+  function drawIntro(ts){
+    if(!$('s-intro').classList.contains('active')) return;
+    requestAnimationFrame(drawIntro);
+    t = ts * 0.001;
+    ctx.clearRect(0,0,w,h);
+
+    const bg = ctx.createRadialGradient(w/2, h/2, 0, w/2, h/2, Math.max(w,h)*0.7);
+    bg.addColorStop(0, 'rgba(13,20,40,1)'); bg.addColorStop(0.5, 'rgba(9,13,26,1)'); bg.addColorStop(1, 'rgba(5,8,16,1)');
+    ctx.fillStyle = bg; ctx.fillRect(0,0,w,h);
+
+    const neb = ctx.createRadialGradient(w*0.5, h*0.5, 0, w*0.5, h*0.5, w*0.45);
+    neb.addColorStop(0, 'rgba(124,58,237,0.06)'); neb.addColorStop(0.5, 'rgba(0,212,255,0.03)'); neb.addColorStop(1, 'transparent');
+    ctx.fillStyle = neb; ctx.fillRect(0,0,w,h);
+
+    stars.forEach(s => {
+      const pulse = (Math.sin(t * 2 + s.pulse) * 0.4 + 0.6);
+      ctx.beginPath(); ctx.arc(s.x*w, s.y*h, s.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(200,220,255,${s.a * pulse})`; ctx.fill();
+    });
+
+    if(Math.random() < 0.15) spawnEP();
+    energyParticles = energyParticles.filter(p => p.life > 0);
+    energyParticles.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.life -= 0.006;
+      const a = Math.max(0, p.life);
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * a, 0, Math.PI*2);
+      ctx.fillStyle = p.color + (a*0.7).toFixed(2) + ')'; ctx.fill();
+    });
+
+    const scanY = (t * 40) % h;
+    const scanGrad = ctx.createLinearGradient(0, scanY-2, 0, scanY+2);
+    scanGrad.addColorStop(0, 'transparent'); scanGrad.addColorStop(0.5, 'rgba(0,212,255,0.08)'); scanGrad.addColorStop(1, 'transparent');
+    ctx.fillStyle = scanGrad; ctx.fillRect(0, scanY-2, w, 4);
+  }
+  requestAnimationFrame(drawIntro);
+})();
+
+$('btn-launch').onclick = (e) => { e.stopPropagation(); show('s-perm'); };
+$('s-intro').onclick = () => show('s-perm');
+
+/* ════════════════════════════════════════════════════
+   PERMISSION & CAMERA SETUP
+   ════════════════════════════════════════════════════ */
+$('btn-allow').onclick = async () => {
+  $('perm-err').style.display = 'none';
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({video:true, audio:false});
+    s.getTracks().forEach(t => t.stop());
+    await populateCamList();
+    show('s-cam');
+  } catch(e) {
+    const el = $('perm-err'); el.style.display = 'block';
+    if(e.name === 'NotAllowedError') el.innerHTML = '<strong>Permission denied.</strong> Click the camera icon in the address bar, allow access, then refresh.';
+    else el.innerHTML = '<strong>Error:</strong> ' + e.message;
+  }
+};
+
+async function populateCamList(){
+  const devs = await navigator.mediaDevices.enumerateDevices();
+  devices = devs.filter(d => d.kind === 'videoinput');
+  const list = $('cam-list'); list.innerHTML = '';
+  if(!devices.length){ list.innerHTML='<div style="color:#f87171;font-size:12px;">No cameras detected.</div>'; return; }
+  selectedDeviceId = devices[0].deviceId;
+  devices.forEach((d, i) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'cam-item' + (i===0?' selected':'');
+    wrap.innerHTML = `<div style="width:40px;height:40px;border-radius:50%;background:rgba(0,212,255,0.08);display:flex;align-items:center;justify-content:center;border:1px solid ${i===0?'var(--accent)':'#334155'};"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div><div style="flex:1;min-width:0;text-align:left;"><div style="font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${d.label||'Camera '+(i+1)}</div><div style="font-size:10px;color:var(--muted);margin-top:2px;">Device ${i+1} of ${devices.length}</div></div><div class="sel-dot" style="width:20px;height:20px;border-radius:50%;border:2px solid ${i===0?'var(--accent)':'#334155'};display:flex;align-items:center;justify-content:center;">${i===0?'<div style="width:9px;height:9px;border-radius:50%;background:var(--accent);"></div>':''}</div>`;
+    wrap.onclick = () => {
+      document.querySelectorAll('.cam-item').forEach(w => {
+        w.classList.remove('selected'); w.querySelector('.sel-dot').innerHTML = ''; w.querySelector('.sel-dot').style.borderColor = '#334155';
+      });
+      wrap.classList.add('selected');
+      wrap.querySelector('.sel-dot').innerHTML = '<div style="width:9px;height:9px;border-radius:50%;background:var(--accent);"></div>';
+      wrap.querySelector('.sel-dot').style.borderColor = 'var(--accent)';
+      selectedDeviceId = d.deviceId;
+    };
+    list.appendChild(wrap);
+  });
+}
+$('btn-use-cam').onclick = () => { if(!selectedDeviceId && devices.length) selectedDeviceId = devices[0].deviceId; show('s-mode'); };
+$('btn-cam-back').onclick = () => show('s-perm');
+$('btn-mode-back').onclick = () => show('s-cam');
+
+document.querySelectorAll('.mode-card[data-mode]').forEach(b => { b.onclick = () => startSim(b.dataset.mode); });
+
+/* ════════════════════════════════════════════════════
+   START SIMULATION & FULL RESPONSIVE RATIO LOGIC
+   ════════════════════════════════════════════════════ */
+async function startSim(m){
+  mode = m;
+  $('mode-tag').textContent = m === 'ball' ? 'BOUNCING BALL' : 'ROLLER COASTER';
+  show('s-sim');
+  const vid = $('vid'), cvAr = $('cv-ar'), cvH = $('cv-hand');
+  try {
+    stopCam();
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video:{ deviceId: selectedDeviceId ? {exact: selectedDeviceId} : undefined, width:{ideal:1920}, height:{ideal:1080} },
+      audio: false
+    });
+    vid.srcObject = stream;
+    await new Promise((res, rej) => {
+      vid.onloadedmetadata = () => vid.play().then(res).catch(rej);
+      setTimeout(() => rej(new Error('timeout')), 8000);
+    });
+  } catch(e){ alert('Camera error: ' + e.message); show('s-mode'); return; }
+
+  function doResize(){
+    const r = $('sim-wrap').getBoundingClientRect();
+    if(cW !== r.width || cH !== r.height) {
+      cW = cvAr.width = cvH.width = r.width;
+      cH = cvAr.height = cvH.height = r.height;
+      if (ball && ball.y > getGroundY()) ball.y = getGroundY() - ball.r;
+    }
+  }
+  window.addEventListener('resize', doResize);
+  doResize();
+  resetSim(); // Initial anchor
+
+  try {
+    await initHands(vid, cvH);
+    if(raf) cancelAnimationFrame(raf);
+    lastT = 0; raf = requestAnimationFrame(loop);
+    $('tut-layer').style.display = 'block';
+  } catch (err) {
+    show('s-mode');
+    stopCam();
+  }
+}
+
+function loadScriptFallback(cdnUrl, localUrl) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = cdnUrl; s.crossOrigin = 'anonymous'; s.onload = resolve;
+    s.onerror = () => {
+      offlineFallbackActive = true;
+      const sLocal = document.createElement('script');
+      sLocal.src = localUrl; sLocal.onload = resolve; sLocal.onerror = () => reject(); 
+      document.head.appendChild(sLocal);
+    };
+    document.head.appendChild(s);
+  });
+}
+
+function initHands(vid, cvH){
+  return new Promise((resolve, reject) => {
+    function setup(){
+      if(mpCam){ try{ mpCam.stop(); }catch(e){} }
+      handsModel = new window.Hands({
+        locateFile: f => offlineFallbackActive 
+            ? `./offline_models/${f}` 
+            : `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1646424915/${f}`
+      });
+      handsModel.setOptions({
+        maxNumHands: 1, 
+        modelComplexity: 1,
+        minDetectionConfidence: 0.35, // Optimized to aggressively track distant hands
+        minTrackingConfidence: 0.35
+      });
+      handsModel.onResults(res => onHands(res, cvH));
+      mpCam = new window.Camera(vid, {
+        onFrame: async () => { if(handsModel) await handsModel.send({image: vid}); },
+        width: 1280, height: 720
+      });
+      mpCam.start().then(resolve).catch(e => { console.warn('mpCam', e); resolve(); });
+    }
+
+    if(handsLoaded && window.Hands && window.Camera){ setup(); return; }
+
+    Promise.all([
+      loadScriptFallback('https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1646424915/hands.js', './offline_models/hands.js'),
+      loadScriptFallback('https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1640029074/camera_utils.js', './offline_models/camera_utils.js')
+    ]).then(() => { handsLoaded = true; setup(); })
+    .catch(() => { $('offline-modal').style.display = 'flex'; reject(new Error("Offline files missing")); });
+  });
+}
+
+/* ════════════════════════════════════════════════════
+   OBJECT-FIT COVER PROJECTION MAPPING
+   Maps normalized AI output to the true visible DOM screen
+   ════════════════════════════════════════════════════ */
+function mapLandmark(nx, ny, nz) {
+  const vid = $('vid');
+  const V_w = vid.videoWidth || 1280, V_h = vid.videoHeight || 720;
+  const E_w = cW, E_h = cH;
+  const E_ar = E_w / E_h, V_ar = V_w / V_h;
+  
+  nx = 1 - nx; // Video element is horizontally mirrored
+  
+  let ex, ey;
+  if (E_ar > V_ar) {
+    const S = E_w / V_w, D_h = V_h * S;
+    ex = nx * E_w;
+    ey = (ny * D_h) - ((D_h - E_h) / 2);
+  } else {
+    const S = E_h / V_h, D_w = V_w * S;
+    ex = (nx * D_w) - ((D_w - E_w) / 2);
+    ey = ny * E_h;
+  }
+  return { x: ex, y: ey, z: nz };
+}
+
+/* ════════════════════════════════════════════════════
+   HAND DETECTION CALLBACK
+   ════════════════════════════════════════════════════ */
+function onHands(res, cvH){
+  const ctx = cvH.getContext('2d');
+  ctx.clearRect(0, 0, cW, cH);
+
+  if(!res.multiHandLandmarks || !res.multiHandLandmarks.length){
+    handPresent = false;
+    prevGesture = gesture;
+    gesture = 'none';
+
+    if(simState === 'frozen'){
+      simState = 'locked'; updateStateBadge();
+    }
+    $('gest-hud').textContent = simState === 'locked'
+      ? '🔒 LOCKED — show ✌ peace sign to unlock' : 'No hand detected — show your hand to the camera';
+    return;
+  }
+
+  handPresent = true;
+  // Map standard AI output directly to true on-screen pixel layout
+  const lm = res.multiHandLandmarks[0].map(pt => mapLandmark(pt.x, pt.y, pt.z));
+  
+  drawSkeleton(ctx, lm);
+  hPos.x = lm[9].x;
+  hPos.y = lm[9].y;
+
+  prevGesture = gesture;
+  const newGesture = classify(lm);
+
+  if(simState === 'locked'){
+    if(newGesture === 'unlock'){
+      gesture = 'unlock'; simState = 'frozen'; updateStateBadge();
+      $('gest-hud').textContent = '✌ Unlocked — resuming frozen state';
+    } else {
+      gesture = 'locked_ignore';
+      $('gest-hud').textContent = '🔒 LOCKED — ✌ peace sign to unlock only';
+    }
+    return;
+  }
+
+  gesture = newGesture;
+  const labels = {
+    open: '✋ Open Palm — Grabbing object',
+    closed: '✊ Fist — Releasing / Dropping',
+    point: '☝ Pointing — Physics Frozen',
+    lock: '👌 OK Sign — Locking position',
+    unlock: '✌ Peace Sign — Unlocking / Resetting',
+    none: 'Detecting gesture...'
+  };
+  $('gest-hud').textContent = labels[gesture] || 'Detecting...';
+}
+
+/* ════════════════════════════════════════════════════
+   GESTURE CLASSIFIER (Distance & Device Sizing Independent)
+   ════════════════════════════════════════════════════ */
+function classify(lm){
+  // Get wrist as the anchor point for all distance checks
+  const wrist = lm[0];
+  const palmSize = Math.hypot(wrist.x - lm[9].x, wrist.y - lm[9].y) || 1;
+
+  // Robust radial extension check: 
+  // A finger is extended if its TIP is significantly further from the wrist than its PIP joint.
+  // This mathematical logic works flawlessly at any distance and any hand rotation!
+  const isExt = (tip, pip) => {
+    const dTip = Math.hypot(lm[tip].x - wrist.x, lm[tip].y - wrist.y);
+    const dPip = Math.hypot(lm[pip].x - wrist.x, lm[pip].y - wrist.y);
+    return dTip > dPip * 1.2; // Tip must be at least 20% further out radially
+  };
+  
+  const iUp = isExt(8, 6);   // index
+  const mUp = isExt(12, 10); // middle
+  const rUp = isExt(16, 14); // ring
+  const pUp = isExt(20, 18); // pinky
+
+  // Thumb extension check: Distance from thumb tip to pinky base (17) vs thumb IP (3) to pinky base
+  const dThumbTip = Math.hypot(lm[4].x - lm[17].x, lm[4].y - lm[17].y);
+  const dThumbIP = Math.hypot(lm[3].x - lm[17].x, lm[3].y - lm[17].y);
+  const tExt = dThumbTip > dThumbIP * 1.1;
+  
+  // Absolute pinch distance, scaled relative to the user's current palm size
+  const pinchDist = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y);
+  const isPinching = pinchDist < (palmSize * 0.45); // Generous tolerance for OK sign
+
+  // Thumbs up check: Thumb extended and pointing generally upwards in screen space
+  const tUp = tExt && lm[4].y < lm[3].y && lm[4].y < lm[5].y;
+
+  // Gesture Evaluation Hierarchy
+  if(isPinching && mUp && rUp && pUp) return 'lock'; // OK Sign
+  if(tUp && !iUp && !mUp && !rUp && !pUp) return 'thumb'; // Thumbs Up
+  if(iUp && mUp && !rUp && !pUp) return 'unlock'; // Peace Sign
+  if(iUp && !mUp && !rUp && !pUp) return 'point'; // Point / Freeze
+  if(iUp && mUp && rUp && pUp) return 'open';     // Open Palm (Grab Coaster/Ball)
+  if(!iUp && !mUp && !rUp && !pUp && !tExt) return 'closed'; // Closed Fist (Drop)
+
+  // Forgiving fallbacks if tracking points jitter slightly from far away
+  if(iUp && mUp && rUp) return 'open';
+  if(!iUp && !mUp && !rUp) return 'closed';
+
+  return 'none'; 
+}
+
+/* ════════════════════════════════════════════════════
+   SKELETON DRAWING
+   ════════════════════════════════════════════════════ */
+function drawSkeleton(ctx, lm){
+  const C = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[0,9],[9,10],[10,11],[11,12],[0,13],[13,14],[14,15],[15,16],[0,17],[17,18],[18,19],[19,20],[5,9],[9,13],[13,17]];
+  
+  ctx.lineWidth = 1.5;
+  C.forEach(([a, b]) => {
+    const ax = lm[a].x, ay = lm[a].y;
+    const bx = lm[b].x, by = lm[b].y;
+    const grad = ctx.createLinearGradient(ax, ay, bx, by);
+    grad.addColorStop(0, 'rgba(0,212,255,0.6)');
+    grad.addColorStop(1, 'rgba(124,58,237,0.6)');
+    ctx.strokeStyle = grad;
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+  });
+
+  lm.forEach((p, i) => {
+    const px = p.x, py = p.y;
+    ctx.beginPath(); ctx.arc(px, py, i===9 ? 6 : 4, 0, Math.PI*2);
+    ctx.fillStyle = i===9 ? 'rgba(0,212,255,0.95)' : 'rgba(251,191,36,0.9)';
+    ctx.fill();
+    if(i===9){
+      ctx.strokeStyle = 'rgba(0,212,255,0.4)';
+      ctx.lineWidth = 1; ctx.stroke();
+    }
+  });
+}
+
+/* ════════════════════════════════════════════════════
+   STATE MANAGEMENT
+   ════════════════════════════════════════════════════ */
+function updateStateBadge(){
+  const b = $('state-badge');
+  const lock = $('lock-hud');
+  if(simState === 'free'){
+    b.className = 'state-badge state-free'; b.textContent = '● FREE';
+    lock.style.display = 'none';
+  } else if(simState === 'frozen'){
+    b.className = 'state-badge state-frozen'; b.textContent = '⏸ FROZEN';
+    lock.style.display = 'none';
+  } else if(simState === 'locked'){
+    b.className = 'state-badge state-locked'; b.textContent = '🔒 LOCKED';
+    lock.style.display = 'block';
+  }
+}
+
+function resetSim(){
+  const groundY = getGroundY();
+  const pxPerCm = getPxPerCm();
+  ball = { x: cW/2, y: groundY - cmToPx(100), vx:0, vy:0, r:22, held:false };
+  peakPE = mass * G * 1.0;
+  particles = [];
+  cPos = 0; cSpeed = 0; cHeld = false; cParticles = [];
+  simState = 'free'; gesture = 'none';
+  expState = 'idle'; hideDataFlash();
+  updateStateBadge();
+}
+
+/* ════════════════════════════════════════════════════
+   MAIN LOOP
+   ════════════════════════════════════════════════════ */
+function loop(ts){
+  raf = requestAnimationFrame(loop);
+  const dt = Math.min((ts - lastT) / 1000, 0.05); lastT = ts;
+  if(dt <= 0) return;
+  const ctx = $('cv-ar').getContext('2d');
+  ctx.clearRect(0, 0, cW, cH);
+
+  if(simState !== 'locked'){
+    if(gesture === 'thumb'){ resetSim(); return; }
+    if(gesture === 'unlock' && expState === 'showing') hideDataFlash();
+
+    // OK Sign (lock) can ONLY be initiated after the state is 'frozen'
+    if(gesture === 'lock' && simState === 'frozen'){
+      simState = 'locked'; updateStateBadge(); return;
+    }
+    
+    if(gesture === 'point') simState = 'frozen';
+    else if(simState === 'frozen' && gesture !== 'point' && gesture !== 'lock' && gesture !== 'none') simState = 'free';
+    
+    updateStateBadge();
+  }
+
+  if(mode === 'ball') simBall(ctx, dt);
+  else simCoaster(ctx, dt);
+}
+
+/* ════════════════════════════════════════════════════
+   RULER
+   ════════════════════════════════════════════════════ */
+function drawRuler(ctx){
+  const groundY = getGroundY(), pxPerCm = getPxPerCm(), rulerTop = groundY - MAX_CM * pxPerCm, rx = RULER_X;
+  ctx.fillStyle = 'rgba(9,13,26,0.88)'; ctx.fillRect(rx - 5, rulerTop - 4, 26, MAX_CM * pxPerCm + 8);
+  ctx.strokeStyle = '#1e3a5f'; ctx.lineWidth = 1; ctx.strokeRect(rx - 5, rulerTop - 4, 26, MAX_CM * pxPerCm + 8);
+  for(let cm = 0; cm <= MAX_CM; cm++){
+    const y = groundY - cm * pxPerCm;
+    if(y < rulerTop - 2) break;
+    const isMajor = (cm % 10 === 0), isMid = (cm % 5 === 0 && !isMajor);
+    ctx.strokeStyle = isMajor ? '#00d4ff' : isMid ? 'rgba(0,212,255,0.45)' : 'rgba(0,212,255,0.18)';
+    ctx.lineWidth = isMajor ? 1.5 : 0.8;
+    ctx.beginPath(); ctx.moveTo(rx, y); ctx.lineTo(rx + (isMajor ? 14 : isMid ? 9 : 5), y); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(0,212,255,0.6)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(rx, rulerTop); ctx.lineTo(rx, groundY); ctx.stroke();
+}
+
+/* ════════════════════════════════════════════════════
+   BALL SIMULATION
+   ════════════════════════════════════════════════════ */
+function simBall(ctx, dt){
+  const groundY = getGroundY(), pxPerCm = getPxPerCm();
+  const isFrozenOrLocked = (simState === 'frozen' || simState === 'locked');
+
+  // Sticky Grab logic: Requires explicit closed fist or hand leaving screen to drop!
+  if(simState === 'free'){
+    if(gesture === 'open') ball.held = true;
+    else if(gesture === 'closed' || !handPresent) ball.held = false;
+  }
+
+  if(ball.held && !isFrozenOrLocked){
+    // Determine boundaries
+    const targetX = Math.max(RULER_X + 26 + ball.r, Math.min(cW - ball.r, hPos.x));
+    const targetY = Math.min(Math.max(hPos.y, ball.r + 8), groundY - ball.r);
+    
+    // Lerp implementation for smooth tracking, drastically removes hand jitter from long distance
+    ball.x += (targetX - ball.x) * 0.3;
+    ball.y += (targetY - ball.y) * 0.3;
+    
+    ball.vx = 0; ball.vy = 0;
+    peakPE = mass * G * Math.max(0, (groundY - ball.r - ball.y)) / pxPerCm / 100;
+    if (expState !== 'showing') expState = 'held';
+  }
+
+  if(!ball.held && !isFrozenOrLocked){
+    ball.vy += G * pxPerCm * 100 * dt;
+    ball.y += ball.vy * dt; ball.x += ball.vx * dt;
+
+    if(Math.abs(ball.vy) > 40){
+      for(let i = 0; i < 2; i++){
+        particles.push({
+          x: ball.x + (Math.random()-0.5)*ball.r*2, y: ball.y + (Math.random()-0.5)*ball.r*2,
+          vx: (Math.random()-0.5)*80, vy: (Math.random()-0.5)*80 - 20,
+          life: 1, maxLife: 1, r: Math.random()*3+1, color: Math.random() > 0.5 ? 'rgba(248,113,113,' : 'rgba(251,146,60,'
+        });
+      }
+    }
+
+    if(ball.y >= groundY - ball.r){
+      if (expState === 'dropping') { expData.timeToPeak = 0; expData.peakH = 0; expState = 'bouncing'; }
+      ball.y = groundY - ball.r;
+      ball.vy *= -0.83; ball.vx *= 0.95;
+      for(let i = 0; i < 8; i++){
+        particles.push({
+          x: ball.x + (Math.random()-0.5)*24, y: groundY,
+          vx: (Math.random()-0.5)*120, vy: -(Math.random()*100+30),
+          life: 1, maxLife: 1, r: Math.random()*3+1.5, color: 'rgba(251,191,36,'
+        });
+      }
+      if(Math.abs(ball.vy) < 15) ball.vy = 0;
+    }
+    if(ball.x < ball.r + RULER_X + 20){ ball.x = ball.r + RULER_X + 20; ball.vx = Math.abs(ball.vx)*0.7; }
+    if(ball.x > cW - ball.r){ ball.x = cW - ball.r; ball.vx = -Math.abs(ball.vx)*0.7; }
+  }
+
+  particles = particles.filter(p => p.life > 0);
+  particles.forEach(p => {
+    if(!isFrozenOrLocked){ p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 200 * dt; p.life -= dt * 2.5; }
+    const a = Math.max(0, p.life / p.maxLife);
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * a, 0, Math.PI*2);
+    ctx.fillStyle = p.color + a.toFixed(2) + ')'; ctx.fill();
+  });
+
+  const hPx = Math.max(0, groundY - (ball.y + ball.r)), hCm = hPx / pxPerCm, hM = hCm / 100;
+  const vMs = Math.sqrt(ball.vx**2 + ball.vy**2) / (pxPerCm * 100);
+
+  if (ball.held) expData.initH = hM;
+  else if (expState === 'held' && hM > 0.05) expState = 'dropping';
+
+  if(!ball.held && !isFrozenOrLocked && expState === 'bouncing'){
+    if (ball.vy < 0) {
+      expData.timeToPeak += dt;
+      if (hM > expData.peakH) expData.peakH = hM;
+    }
+    if (ball.vy >= 0 && expData.peakH > 0.05) {
+       expData.mass = mass; expState = 'showing'; showDataFlash(expData);
+    }
+  }
+
+  const pe = mass * G * hM, ke = 0.5 * mass * vMs**2, te = pe + ke;
+  updateHUD(pe, ke, te, hCm, vMs, Math.max(0, peakPE - te));
+  drawRuler(ctx); drawBall(ctx, groundY, hCm, pxPerCm, pe, ke);
+}
+
+function drawBall(ctx, groundY, hCm, pxPerCm, pe, ke){
+  for(let cm = 0; cm <= MAX_CM; cm += 10){
+    const y = groundY - cm * pxPerCm; if(y < 0) break;
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(RULER_X + 22, y); ctx.lineTo(cW, y); ctx.stroke();
+  }
+
+  ctx.fillStyle = 'rgba(9,13,26,0.55)'; ctx.fillRect(0, groundY, cW, cH - groundY);
+  ctx.strokeStyle = 'rgba(0,212,255,0.5)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(RULER_X + 22, groundY); ctx.lineTo(cW, groundY); ctx.stroke();
+  const gGrad = ctx.createLinearGradient(0, groundY, 0, groundY + 6);
+  gGrad.addColorStop(0, 'rgba(0,212,255,0.15)'); gGrad.addColorStop(1, 'transparent');
+  ctx.fillStyle = gGrad; ctx.fillRect(RULER_X + 22, groundY, cW, 6);
+
+  if(hCm > 0.5){
+    ctx.strokeStyle = 'rgba(245,158,11,0.65)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]);
+    ctx.beginPath(); ctx.moveTo(ball.x, ball.y); ctx.lineTo(RULER_X + 2, ball.y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(RULER_X + 18, ball.y); ctx.lineTo(RULER_X + 18, groundY); ctx.stroke();
+    ctx.fillStyle = '#f59e0b'; ctx.beginPath();
+    ctx.moveTo(RULER_X + 14, ball.y + 7); ctx.lineTo(RULER_X + 18, ball.y); ctx.lineTo(RULER_X + 22, ball.y + 7); ctx.fill();
+  }
+
+  const lx = ball.x + ball.r + 8, ly = ball.y - 28;
+  ctx.fillStyle = 'rgba(5,8,16,0.88)'; ctx.fillRect(lx, ly, 128, 54);
+  ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1; ctx.strokeRect(lx, ly, 128, 54);
+  ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'left';
+  ctx.fillText('h = ' + hCm.toFixed(1) + ' cm', lx + 6, ly + 16);
+  ctx.fillStyle = '#00d4ff'; ctx.font = '10px monospace';
+  ctx.fillText('PE=' + pe.toFixed(4) + ' J', lx + 6, ly + 31);
+  ctx.fillStyle = '#a78bfa'; ctx.fillText('KE=' + ke.toFixed(4) + ' J', lx + 6, ly + 44);
+
+  if(!ball.held && Math.abs(ball.vy) > 20){
+    const arLen = Math.min(Math.abs(ball.vy) * 0.25, 55), dir = ball.vy > 0 ? 1 : -1;
+    ctx.strokeStyle = 'rgba(0,212,255,0.75)'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(ball.x, ball.y + ball.r * dir); ctx.lineTo(ball.x, ball.y + ball.r * dir + arLen * dir); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,212,255,0.75)'; ctx.beginPath();
+    ctx.moveTo(ball.x-6, ball.y + ball.r*dir + arLen*dir - 9*dir); ctx.lineTo(ball.x, ball.y + ball.r*dir + arLen*dir);
+    ctx.lineTo(ball.x+6, ball.y + ball.r*dir + arLen*dir - 9*dir); ctx.fill();
+  }
+
+  const ballGrad = ctx.createRadialGradient(ball.x - ball.r*0.3, ball.y - ball.r*0.3, 2, ball.x, ball.y, ball.r);
+  ballGrad.addColorStop(0, '#ff6b6b'); ballGrad.addColorStop(0.6, '#dc2626'); ballGrad.addColorStop(1, '#7f1d1d');
+  ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI*2); ctx.fillStyle = ballGrad; ctx.fill();
+  ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 2; ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(127,29,29,0.6)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(ball.x - ball.r*.65, ball.y - ball.r*.2); ctx.quadraticCurveTo(ball.x, ball.y - ball.r*.75, ball.x + ball.r*.65, ball.y - ball.r*.2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ball.x - ball.r*.65, ball.y + ball.r*.25); ctx.quadraticCurveTo(ball.x, ball.y + ball.r*.8, ball.x + ball.r*.65, ball.y + ball.r*.25); ctx.stroke();
+  ctx.beginPath(); ctx.arc(ball.x - ball.r*0.3, ball.y - ball.r*0.3, ball.r*0.25, 0, Math.PI*2); ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fill();
+
+  if(ball.held){
+    ctx.strokeStyle = 'rgba(0,212,255,0.85)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r + 10, 0, Math.PI*2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,212,255,0.3)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r + 16, 0, Math.PI*2); ctx.stroke();
+  }
+
+  if(simState === 'frozen' || simState === 'locked'){
+    ctx.fillStyle = simState === 'frozen' ? 'rgba(0,212,255,0.95)' : 'rgba(239,68,68,0.95)';
+    ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(simState === 'frozen' ? '⏸ FROZEN' : '🔒 LOCKED', ball.x, ball.y - ball.r - 14);
+  }
+}
+
+/* ════════════════════════════════════════════════════
+   COASTER SIMULATION
+   ════════════════════════════════════════════════════ */
+function buildTrack(W, H){
+  const gY = H * 0.88, pxPerCm = getPxPerCm(), p = cm => gY - cm * pxPerCm;
+  return [
+    {x: 0, y: p(145)}, {x: W*0.18, y: p(145)}, {x: W*0.22, y: p(148)}, {x: W*0.30, y: p(18)},
+    {x: W*0.35, y: p(2)}, {x: W*0.45, y: p(75)}, {x: W*0.55, y: p(8)}, {x: W*0.62, y: p(40)},
+    {x: W*0.68, y: p(4)}, {x: W*0.74, y: p(4)}, {x: W*0.80, y: p(110)}, {x: W*0.86, y: p(4)},
+    {x: W*0.94, y: p(20)}, {x: W, y: p(20)}
+  ];
+}
+
+function sampleTrack(t){
+  const pts = buildTrack(cW, cH);
+  t = Math.max(0, Math.min(1, t));
+  const totalSegs = pts.length - 1, segF = t * totalSegs, seg = Math.min(Math.floor(segF), totalSegs - 1), f = segF - seg;
+  const p0 = pts[Math.max(0, seg - 1)], p1 = pts[seg], p2 = pts[Math.min(totalSegs, seg + 1)], p3 = pts[Math.min(totalSegs, seg + 2)];
+  const t2 = f * f, t3 = t2 * f;
+  const x = 0.5 * ( (2 * p1.x) + (-p0.x + p2.x) * f + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3 );
+  const y = 0.5 * ( (2 * p1.y) + (-p0.y + p2.y) * f + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3 );
+  return { x, y };
+}
+
+function simCoaster(ctx, dt){
+  const pts = buildTrack(cW, cH), pt = sampleTrack(cPos), isFrozenOrLocked = (simState === 'frozen' || simState === 'locked');
+
+  // Sticky Grab logic for coaster
+  if(simState === 'free'){
+    if(gesture === 'open') cHeld = true;
+    else if(gesture === 'closed' || !handPresent) cHeld = false;
+  }
+
+  if(cHeld && !isFrozenOrLocked){
+    cSpeed = 0;
+    let bestT = 0, minDist = Infinity;
+    for(let i=0; i<=200; i++){ let t = i/200, dist = Math.abs(sampleTrack(t).x - hPos.x); if(dist < minDist){ minDist = dist; bestT = t; } }
+    
+    // Lerp implementation for smooth tracking, drastically removes hand jitter from long distance
+    cPos += (bestT - cPos) * 0.3;
+  }
+
+  if(!cHeld && !isFrozenOrLocked){
+    const eps = 0.002, p0 = sampleTrack(Math.max(0, cPos - eps)), p1 = sampleTrack(Math.min(1, cPos + eps));
+    const slopeT = (p1.y - p0.y) / (2 * eps * (pts[pts.length-1].x || 1));
+    cSpeed += G * slopeT * 2.2 * dt; cSpeed *= 0.9985; cPos += cSpeed * dt * 0.05;
+    if(cPos >= 1){ cPos = 1; cSpeed = 0; } if(cPos <= 0){ cPos = 0; cSpeed = Math.abs(cSpeed)*0.6; }
+
+    if(Math.abs(cSpeed) > 0.5){
+      const cpx = sampleTrack(cPos);
+      for(let i = 0; i < 1; i++) cParticles.push({x: cpx.x + (Math.random()-0.5)*20, y: cpx.y + Math.random()*10, vx: (Math.random()-0.5)*40, vy: -(Math.random()*30+10), life: 1, r: Math.random()*2+1, color: Math.random() > 0.5 ? 'rgba(251,146,60,' : 'rgba(248,113,113,'});
+    }
+  }
+
+  cParticles = cParticles.filter(p => p.life > 0);
+  cParticles.forEach(p => {
+    if(!isFrozenOrLocked){ p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 80*dt; p.life -= dt*3; }
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * Math.max(0, p.life), 0, Math.PI*2);
+    ctx.fillStyle = p.color + Math.max(0, p.life).toFixed(2) + ')'; ctx.fill();
+  });
+
+  const gY = cH * 0.88, pxPerCm = getPxPerCm(), hPx = Math.max(0, gY - pt.y), hCm = hPx / pxPerCm, hM = hCm / 100;
+  const vMs = Math.abs(cSpeed) * 2.0, pe = mass * G * hM, ke = 0.5 * mass * vMs**2, te = pe + ke;
+  
+  updateHUD(pe, ke, te, hCm, vMs, 0); drawRuler(ctx); drawCoaster(ctx, pts, pt.x, pt.y, hCm, pe, ke);
+}
+
+function drawCoaster(ctx, pts, cx, cy, hCm, pe, ke){
+  const gY = cH * 0.88;
+  const smoothPts = []; for(let i=0; i<=200; i++) smoothPts.push(sampleTrack(i/200));
+
+  ctx.fillStyle = 'rgba(5,8,20,0.4)'; ctx.fillRect(0, 0, cW, cH);
+  ctx.strokeStyle = 'rgba(30,50,90,0.8)'; ctx.lineWidth = 2;
+  for(let i = 0; i < smoothPts.length; i += 15){
+    const p = smoothPts[i];
+    if(p.y < gY - 2){
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x, gY); ctx.stroke();
+      if(i % 30 === 0 && p.y < gY - 30 && i + 15 < smoothPts.length){
+        const nextP = smoothPts[i+15];
+        ctx.strokeStyle = 'rgba(30,50,90,0.35)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(nextP.x, gY); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(nextP.x, nextP.y); ctx.lineTo(p.x, gY); ctx.stroke();
+        ctx.strokeStyle = 'rgba(30,50,90,0.8)'; ctx.lineWidth = 2;
+      }
+    }
+  }
+
+  ctx.fillStyle = 'rgba(9,13,26,0.65)'; ctx.fillRect(0, gY, cW, cH - gY);
+  ctx.strokeStyle = 'rgba(0,212,255,0.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, gY); ctx.lineTo(cW, gY); ctx.stroke();
+  ctx.strokeStyle = 'rgba(60,80,120,0.65)'; ctx.lineWidth = 3;
+  for(let i = 0; i < smoothPts.length-1; i+=3){
+    const a = smoothPts[i], b = smoothPts[i+1], angle = Math.atan2(b.y-a.y, b.x-a.x);
+    const nx = Math.sin(angle)*5, ny = -Math.cos(angle)*5;
+    ctx.beginPath(); ctx.moveTo(a.x-nx, a.y-ny); ctx.lineTo(a.x+nx, a.y+ny); ctx.stroke();
+  }
+
+  [-3, 3].forEach(offset => {
+    ctx.strokeStyle = offset < 0 ? '#334155' : '#1e293b'; ctx.lineWidth = 5; ctx.beginPath();
+    smoothPts.forEach((p, i) => {
+      const nextP = smoothPts[i+1] || p, prevP = i > 0 ? smoothPts[i-1] : p;
+      const angle = i < smoothPts.length-1 ? Math.atan2(nextP.y-p.y, nextP.x-p.x) : Math.atan2(p.y-prevP.y, p.x-prevP.x);
+      const nx = Math.sin(angle)*offset, ny = -Math.cos(angle)*offset;
+      i ? ctx.lineTo(p.x+nx, p.y+ny) : ctx.moveTo(p.x+nx, p.y+ny);
+    });
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(148,163,184,0.35)'; ctx.lineWidth = 1; ctx.beginPath();
+    smoothPts.forEach((p, i) => {
+      const nextP = smoothPts[i+1] || p, prevP = i > 0 ? smoothPts[i-1] : p;
+      const angle = i < smoothPts.length-1 ? Math.atan2(nextP.y-p.y, nextP.x-p.x) : Math.atan2(p.y-prevP.y, p.x-prevP.x);
+      const nx = Math.sin(angle)*offset, ny = -Math.cos(angle)*offset;
+      i ? ctx.lineTo(p.x+nx, p.y+ny) : ctx.moveTo(p.x+nx, p.y+ny);
+    });
+    ctx.stroke();
+  });
+
+  if(hCm > 0.5){
+    ctx.strokeStyle = 'rgba(245,158,11,0.5)'; ctx.lineWidth = 1.5; ctx.setLineDash([4,5]);
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(RULER_X, cy); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  const carW = 22, carH = 12, wt = Math.max(0, cPos), wp = sampleTrack(wt);
+  if(cHeld){
+    ctx.strokeStyle = 'rgba(0,212,255,0.6)'; ctx.lineWidth = 2; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(hPos.x, hPos.y); ctx.lineTo(wp.x, wp.y - carH); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  const angle = Math.atan2(sampleTrack(Math.min(1, wt+0.01)).y - wp.y, sampleTrack(Math.min(1, wt+0.01)).x - wp.x);
+  ctx.save(); ctx.translate(wp.x, wp.y); ctx.rotate(angle);
+  
+  ctx.fillStyle = '#1d4ed8';
+  if(ctx.roundRect) ctx.roundRect(-carW/2, -carH-8, carW, carH, 3); else ctx.rect(-carW/2, -carH-8, carW, carH);
+  ctx.fill(); ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 1; ctx.stroke();
+  
+  ctx.fillStyle = '#2563eb';
+  if(ctx.roundRect) ctx.roundRect(-carW/2+2, -carH-15, carW-4, 8, 2); else ctx.rect(-carW/2+2, -carH-15, carW-4, 8); ctx.fill();
+  ctx.fillStyle = 'rgba(147,197,253,0.35)'; ctx.fillRect(-carW/2+4, -carH-14, carW-10, 5);
+  
+  for(let p = 0; p < 3; p++){
+    ctx.fillStyle = 'rgba(15,23,42,0.9)'; ctx.beginPath(); ctx.arc(-carW/2+7+p*7, -carH-16, 4, 0, Math.PI*2); ctx.fill();
+    ctx.fillRect(-carW/2+4+p*7, -carH-17, 5, 3);
+  }
+  ctx.fillStyle = '#334155';
+  [[-carW/2+4,0],[carW/2-4,0]].forEach(([wx,wy]) => {
+    ctx.beginPath(); ctx.arc(wx, wy, 5, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#64748b'; ctx.beginPath(); ctx.arc(wx, wy, 2, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = '#334155';
+  });
+
+  if(cHeld){
+    ctx.strokeStyle = 'rgba(0,212,255,0.85)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, -carH, carW + 10, 0, Math.PI*2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,212,255,0.3)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, -carH, carW + 16, 0, Math.PI*2); ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.fillStyle = 'rgba(5,8,16,0.9)'; ctx.fillRect(cx+28, cy-32, 126, 58);
+  ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1; ctx.strokeRect(cx+28, cy-32, 126, 58);
+  ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'left'; ctx.fillText('h=' + hCm.toFixed(1) + ' cm', cx+32, cy-16);
+  ctx.fillStyle = '#00d4ff'; ctx.font = '10px monospace'; ctx.fillText('PE=' + pe.toFixed(4) + ' J', cx+32, cy-2);
+  ctx.fillStyle = '#a78bfa'; ctx.fillText('KE=' + ke.toFixed(4) + ' J', cx+32, cy+12);
+
+  if(simState === 'frozen' || simState === 'locked'){
+    ctx.fillStyle = simState === 'frozen' ? 'rgba(0,212,255,0.95)' : 'rgba(239,68,68,0.95)';
+    ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(simState === 'frozen' ? '⏸ FROZEN' : '🔒 LOCKED', cx, cy-26);
+  }
+}
+
+function updateHUD(pe, ke, te, hCm, v, lost){
+  const mx = Math.max(te, 0.0001);
+  $('pe-v').textContent = pe.toFixed(4) + ' J';
+  $('ke-v').textContent = ke.toFixed(4) + ' J';
+  $('te-v').textContent = te.toFixed(4) + ' J';
+  $('h-v').textContent = 'h=' + hCm.toFixed(1) + 'cm | v=' + v.toFixed(2) + 'm/s';
+  $('loss-v').textContent = 'Lost: ' + lost.toFixed(4) + ' J';
+  $('pe-b').style.width = Math.min(100, pe/mx*100).toFixed(1) + '%';
+  $('ke-b').style.width = Math.min(100, ke/mx*100).toFixed(1) + '%';
+  $('pe-f').textContent = 'PE=' + mass.toFixed(4) + '×9.8×h';
+  $('ke-f').textContent = 'KE=½×' + mass.toFixed(4) + '×v²';
+}
+</script>
+
+<!-- MediaPipe CDN (pre-load hint) -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+</body>
+</html>
